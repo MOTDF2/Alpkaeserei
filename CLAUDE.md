@@ -2,8 +2,8 @@
 
 Klickerspiel (Aufbau-/Idle-Klicker) als private Offline-PWA fürs iPhone. Spielen auch Kinder: keine Gewalt, keine Werbung, keine Käufe, keine Links nach aussen. Gebaut nach Skill `app-handy-offline`.
 
-- **Repository:** MOTDF2/Alpk-serei (öffentlich, GitHub Pages)
-- **Hosting-URL:** https://motdf2.github.io/Alpk-serei/ (sobald Pages aktiviert ist)
+- **Repository:** MOTDF2/Alpkaeserei (öffentlich, GitHub Pages; früher Alpk-serei)
+- **Hosting-URL:** https://motdf2.github.io/Alpkaeserei/ (sobald Pages aktiviert ist)
 
 ## Dateien
 | Datei | Zweck |
