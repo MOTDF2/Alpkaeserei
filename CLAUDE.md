@@ -20,7 +20,7 @@ Klickerspiel (Aufbau-/Idle-Klicker) als private Offline-PWA fürs iPhone. Spiele
 4. Diese Datei nachführen.
 
 ## Datenmodell (IndexedDB `alpkaeserei-db`, Store `kv` – Namen NIE ändern)
-- Key `game`: `{v, milk, runTotal, lifetime, taps, helpers[10], upgrades[ids], bells, prestiges, blossoms, achievements[ids], playMs, startedAt, lastSeen, bonusUntil}`
+- Key `game`: `{v, milk, runTotal, lifetime, taps, helpers[10], upgrades[ids], bells, prestiges, blossoms, achievements[ids], playMs, startedAt, lastSeen, bonusUntil, finishAsked}`
   - `helpers[i]` = Anzahl je Helfer in Reihenfolge von `HELPERS` (Reihenfolge nie ändern, nur hinten anfügen)
   - Upgrade-IDs: `tap0`–`tap5`, `h{i}t{k}` (Helfer i, Stufe k)
 - Key `settings`: `{lastBackup, backupReminderDays (Std. 90), sound}`
@@ -29,9 +29,11 @@ Klickerspiel (Aufbau-/Idle-Klicker) als private Offline-PWA fürs iPhone. Spiele
 ## Backup-Format
 `{ app:'alpkaeserei', version:1, exportedAt, data:{ game, settings } }` – Import prüft `app`, lehnt höhere `version` ab, fragt vor dem Ersetzen.
 
-## Spielregeln / Balancing (Stand v1)
+## Spielregeln / Balancing (Stand v2)
 - 10 Helfer: Kuh 10/0.2, Senn 80/1.2, Melkmaschine 600/7, Käsekessi 4'500/40, Käsekeller 35'000/220, Alphütte 280'000/1'300, Seilbahn 2.4 Mio/8'000, Dorfkäserei 22 Mio/50'000, Käsemarkt 220 Mio/330'000, Käsezug 2.4 Mrd/2.2 Mio (Preis/L pro s).
 - Preis steigt je Kauf ×1.15. Helfer-Upgrades ×2 ab 10/25/50/100/150/200 Stück, Preis = Grundpreis × 15/80/800/8000/80000/800000.
+- Obergrenze 200 Stück je Helfer (`HELPER_CAP`), Knopf zeigt dann «Max» und ist gesperrt. Ältere Spielstände über 200 bleiben unverändert. Je Helfer wird die nächste Verdopplung angezeigt.
+- Alle 10 Helfer auf 200: einmalige Frage nach Neustart (`finishAsked`, wird beim Alpabzug zurückgesetzt).
 - Tippen: Grundwert 1, Upgrades ×2 (3×) und +1/2/3 % der L/s.
 - Alpenblume: alle 120–300 s, bleibt 12 s, Bonus ×7 für 30 s.
 - Pause: 50 % der Produktion, höchstens 8 Std.; Dialog ab 60 s Abwesenheit.
@@ -42,7 +44,9 @@ Klickerspiel (Aufbau-/Idle-Klicker) als private Offline-PWA fürs iPhone. Spiele
 
 ## Bewusste Entscheide
 - Nur EIN Spielstand (Nutzerwunsch).
-- Kein «Spiel zurücksetzen» (Kinder könnten versehentlich löschen).
+- «Spiel neu starten» unter «Mehr» (Nutzerwunsch v2, ersetzt den früheren Entscheid dagegen): löscht alles inkl. Glocken und Abzeichen, nur Einstellungen bleiben. Schutz für Kinder: zwei Dialoge, Löschen-Knopf erst nach 3 s aktiv, Backup wird angeboten.
+- Tab «Spielen» lässt sich nicht verschieben (Nutzerwunsch v2): `fitPlay()` passt die Kuhgrösse an, `touchmove` wird unterbunden. Hat es auch mit der kleinsten Kuh (120 px) nicht Platz, bleibt Scrollen ausserhalb der Kuh möglich.
+- Lesefehler beim Start: Sperrbild `#loadError`, es wird nichts geschrieben (`dataReady`).
 - Keine Vibration (Safari iOS unterstützt Vibration API nach Kenntnisstand nicht).
 - Zahlenformat de-CH (`1.2 Mio.`, `12’345`).
 
