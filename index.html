@@ -23,6 +23,8 @@ html{touch-action:manipulation; -webkit-text-size-adjust:100%;}
 body{margin:0; padding-top:var(--topbar-h,96px); padding-bottom:var(--tabbar-h,76px);
   font-family:'Aptos','Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text);
   -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;}
+/* Spielen: Bildschirm fest, solange alles Platz hat (fitPlay) */
+html.fixed, html.fixed body{overflow:hidden; overscroll-behavior:none; touch-action:none;}
 input,select,textarea{font-size:16px; font-family:inherit;}
 button{font-family:inherit; color:inherit;}
 
@@ -56,15 +58,16 @@ h2{font-size:18px; margin:20px 0 8px;}
   font-size:16px; font-weight:600; margin-top:10px; cursor:pointer;}
 .btn.primary{background:var(--green); border-color:var(--green); color:#fff;}
 .btn.gold{background:var(--cheese); border-color:var(--cheese-d); color:#3B2C05;}
+.btn.danger{color:var(--red); border-color:var(--red);}
 .btn:disabled{opacity:.45; cursor:default;}
 .banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:4px 0 8px; font-size:14px;}
 
 /* Spielen */
-.stage{display:flex; flex-direction:column; align-items:center; padding:10px 0 4px;}
-#cow{width:min(72vw,260px); height:min(72vw,260px); border-radius:50%; border:6px solid #fff; cursor:pointer;
+.stage{touch-action:none; display:flex; flex-direction:column; align-items:center; padding:10px 0 4px;}
+#cow{width:var(--cow,min(72vw,260px)); height:var(--cow,min(72vw,260px)); flex:none; border-radius:50%; border:6px solid #fff; cursor:pointer;
   background:radial-gradient(circle at 50% 35%, #BFE3A8 0%, #7FBF6A 60%, #5A9E4B 100%);
-  box-shadow:0 10px 24px rgba(44,98,52,.35); font-size:min(36vw,130px); line-height:1; padding:0;
-  display:flex; align-items:center; justify-content:center; touch-action:manipulation; transition:transform .07s ease;}
+  box-shadow:0 10px 24px rgba(44,98,52,.35); font-size:calc(var(--cow,min(72vw,260px)) / 2); line-height:1; padding:0;
+  display:flex; align-items:center; justify-content:center; touch-action:none; transition:transform .07s ease;}
 #cow.hit{transform:scale(.94);}
 .tapinfo{margin-top:12px; font-size:15px; color:var(--muted);}
 .float{position:fixed; z-index:15; pointer-events:none; font-weight:800; font-size:20px; color:var(--green-d);
@@ -100,6 +103,8 @@ h2{font-size:18px; margin:20px 0 8px;}
   font-weight:700; font-size:14px; cursor:pointer; line-height:1.2;}
 .helper .buy small{display:block; font-weight:500; font-size:12px; opacity:.9;}
 .helper .buy:disabled{background:#B9C4B5; cursor:default;}
+.helper .buy.maxed{background:var(--cheese); color:#3B2C05; font-size:16px;}
+.helper .nx{color:var(--green-d);}
 .helper .cnt{font-size:22px; font-weight:800; color:var(--green-d); min-width:34px; text-align:right;}
 .helper.locked .em{filter:grayscale(1) brightness(.4);}
 .helper.locked .nm{color:var(--muted);}
@@ -150,7 +155,7 @@ details.card[open] summary{margin-bottom:6px;}
   <!-- Spielen -->
   <section id="page-play" class="page">
     <div class="banner" id="backupBanner" hidden></div>
-    <div class="stage">
+    <div class="stage" id="stage">
       <button id="cow" aria-label="Kuh melken">🐄</button>
       <div class="tapinfo">Tippe auf die Kuh: <b id="tapVal">+1</b> L pro Tipp</div>
     </div>
@@ -158,7 +163,7 @@ details.card[open] summary{margin-bottom:6px;}
       <div id="nextText"></div>
       <div class="progress"><div id="nextBar"></div></div>
     </div>
-    <div class="card">
+    <div class="card" id="alpCard">
       <div class="bells">🔔 <b id="bellCount">0</b> Kuhglocken · <span id="bellBonus">+0 %</span> Produktion</div>
       <div class="muted small" id="alpText" style="margin-top:6px"></div>
       <button class="btn gold" id="btnAlp" disabled>Alpabzug</button>
@@ -207,6 +212,8 @@ details.card[open] summary{margin-bottom:6px;}
     <div class="card">
       <div class="switch"><span><b>Ton</b><br><span class="muted small">Kuhglocke beim Tippen. Im Lautlos-Modus des iPhones bleibt es still.</span></span>
         <input type="checkbox" id="soundToggle"></div>
+      <button class="btn danger" id="btnRestart">Spiel neu starten</button>
+      <div class="muted small" style="margin-top:10px">Beginnt ganz von vorne. Vor dem Löschen wird zweimal gefragt.</div>
     </div>
 
     <h2>Statistik</h2>
@@ -216,7 +223,7 @@ details.card[open] summary{margin-bottom:6px;}
       <summary>ⓘ So funktioniert das Spiel</summary>
       <p><b>Milch:</b> Jeder Tipp auf die Kuh gibt Milch. Helfer produzieren automatisch weiter, auch wenn du nicht tippst.</p>
       <p><b>Preise:</b> Jeder weitere Helfer derselben Sorte kostet 15&nbsp;% mehr als der vorherige.</p>
-      <p><b>Verbesserungen:</b> Ab 10, 25, 50, 100, 150 und 200 Stück eines Helfers lässt sich seine Produktion verdoppeln.</p>
+      <p><b>Verbesserungen:</b> Ab 10, 25, 50, 100, 150 und 200 Stück eines Helfers lässt sich seine Produktion verdoppeln. Bei 200 Stück ist Schluss, der Knopf zeigt dann «Max».</p>
       <p><b>Alpenblume 🌼:</b> erscheint ab und zu auf der Weide. Antippen: 30 Sekunden lang 7× so viel Milch.</p>
       <p><b>Pause:</b> Wenn die App geschlossen ist, arbeiten die Helfer zur Hälfte weiter, höchstens 8 Stunden.</p>
       <p><b>Alpabzug:</b> Kuhglocken gesamt = <code>Wurzel(Milch gesamt ÷ 400’000)</code>, abgerundet. Beispiel: 40 Mio. L gesamt → 10 Glocken. Jede Glocke gibt dauerhaft +2&nbsp;% Produktion. Beim Alpabzug beginnen Milch, Helfer und Verbesserungen wieder bei null; Glocken, Abzeichen und Statistik bleiben.</p>
@@ -233,6 +240,10 @@ details.card[open] summary{margin-bottom:6px;}
 <div id="toast" hidden></div>
 <div class="overlay" id="dlg" hidden><div class="dialog" id="dlgBox"></div></div>
 
+<div class="overlay" id="loadError" style="z-index:100" hidden><div class="dialog"><div class="big">⚠️</div>
+  <h3>Spielstand nicht lesbar</h3><p>Der Spielstand konnte nicht geladen werden. Es wurde nichts verändert.</p>
+  <button class="btn primary" id="btnRetry">Erneut versuchen</button></div></div>
+
 <nav class="tabbar" id="tabbar">
   <button data-page="play" class="active"><span class="ico">🐄</span>Spielen</button>
   <button data-page="helpers"><span class="ico">🧑‍🌾</span><span>Helfer<span class="dot" id="helperDot" hidden></span></span></button>
@@ -248,21 +259,44 @@ const BACKUP_VERSION = 1;
 
 /* ---------- Speicher (IndexedDB) – Name und Keys nie ändern ---------- */
 const IDB_NAME = 'alpkaeserei-db', IDB_STORE = 'kv';
-const idbPromise = new Promise((resolve, reject) => {
-  const req = indexedDB.open(IDB_NAME, 1);
-  req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
-  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-});
+let idbConn = null;
+function openDb(){
+  if (!idbConn){
+    const p = idbConn = new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('Datenbank antwortet nicht')), 5000);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => { clearTimeout(t); const db = req.result;
+        db.onclose = () => { idbConn = null; }; db.onversionchange = () => { db.close(); idbConn = null; }; resolve(db); };
+      req.onerror = () => { clearTimeout(t); reject(req.error); };
+    });
+    p.catch(() => { if (idbConn === p) idbConn = null; });
+  }
+  return idbConn;
+}
+/* Erfüllt erst bei oncomplete (wirklich gespeichert). iOS kappt die Verbindung im Hintergrund: neu öffnen, max. 3 Versuche. */
+async function idbTx(mode, fn){
+  for (let i = 0; ; i++){
+    try {
+      const db = await openDb();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        tx.onerror = tx.onabort = () => rej(tx.error || new Error('Transaktion abgebrochen'));
+        let r; tx.oncomplete = () => res(r ? r.result : undefined);
+        try { r = fn(tx.objectStore(IDB_STORE)); } catch (e){ try { tx.abort(); } catch (x){} rej(e); }
+      });
+    } catch (e){ idbConn = null; if (i >= 2) throw e; await new Promise(r => setTimeout(r, 200 * (i + 1))); }
+  }
+}
 const Storage = {
-  async get(key){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
-    const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
-    r.onsuccess = () => res(r.result !== undefined ? r.result : null); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage get', e); return null; } },
-  async set(key, value){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
-    const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
-    r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage set', e); return false; } }
+  /* Wirft bei Lesefehlern. null heisst wirklich «nicht vorhanden». */
+  async get(key){ const v = await idbTx('readonly', s => s.get(key)); return v === undefined ? null : v; },
+  /* Mehrere Keys in einer Transaktion: alles oder nichts. Liefert true/false. */
+  async setMany(obj){ try { await idbTx('readwrite', s => { for (const [k, v] of Object.entries(obj)) s.put(v, k); }); return true; }
+    catch (e){ console.error('Storage set', e); return false; } },
+  set(key, value){ return Storage.setMany({ [key]: value }); }
 };
+let dataReady = false; // erst nach erfolgreichem Laden true, vorher wird nichts geschrieben
 
 /* ---------- Zahlen ---------- */
 function fmtInt(n){ return Math.floor(n).toLocaleString('de-CH'); }
@@ -299,6 +333,7 @@ const HELPERS = [
 ];
 const COST_GROWTH = 1.15;
 const TIERS = [10, 25, 50, 100, 150, 200];
+const HELPER_CAP = 200; // höchstens so viele Stück je Helfer kaufbar (= letzte Verdopplung)
 const TIER_COST = [15, 80, 800, 8000, 80000, 800000]; // × Grundpreis des Helfers
 const TAP_UPS = [
   { id:'tap0', em:'🪣', name:'Holzeimer',       cost:100,   type:'mul', desc:'Tippen ×2' },
@@ -330,7 +365,7 @@ const ACHIEVEMENTS = [
 /* ---------- Zustand ---------- */
 function createGame(){
   return { v:1, milk:0, runTotal:0, lifetime:0, taps:0, helpers:HELPERS.map(() => 0), upgrades:[],
-    bells:0, prestiges:0, blossoms:0, achievements:[], playMs:0, startedAt:Date.now(), lastSeen:Date.now(), bonusUntil:0 };
+    bells:0, prestiges:0, blossoms:0, achievements:[], playMs:0, startedAt:Date.now(), lastSeen:Date.now(), bonusUntil:0, finishAsked:false };
 }
 function createSettings(){ return { lastBackup:null, backupReminderDays:90, sound:true }; }
 function normalizeGame(g){
@@ -366,10 +401,18 @@ function maxAffordable(i){
   const p = HELPERS[i].cost * Math.pow(COST_GROWTH, state.game.helpers[i]);
   return Math.max(0, Math.floor(Math.log(state.game.milk * (COST_GROWTH - 1) / p + 1) / Math.log(COST_GROWTH) + 1e-9));
 }
+function roomFor(i){ return Math.max(0, HELPER_CAP - state.game.helpers[i]); } // ältere Spielstände können über 200 liegen
 function buyCount(i){
-  if (state.buyMode === 'max') return Math.max(1, maxAffordable(i));
-  return +state.buyMode;
+  const want = state.buyMode === 'max' ? Math.max(1, maxAffordable(i)) : +state.buyMode;
+  return Math.min(want, roomFor(i));
 }
+function doublingText(i){
+  const n = state.game.helpers[i];
+  if (TIERS.some((need, k) => n >= need && !has(`h${i}t${k}`))) return '✨ Verdopplung oben verfügbar';
+  const next = TIERS.find(t => t > n);
+  return next ? `Nächste Verdopplung ab ${next}` : 'Alle Verdopplungen erreicht';
+}
+function allMaxed(){ return state.game.helpers.every(n => n >= HELPER_CAP); }
 function totalBellsFor(lifetime){ return Math.floor(Math.sqrt(lifetime / BELL_DIVISOR)); }
 function newBells(){ return Math.max(0, totalBellsFor(state.game.lifetime) - state.game.bells); }
 
@@ -448,7 +491,27 @@ function renderPlay(){
   $('btnAlp').disabled = nb < 1;
   $('btnAlp').textContent = nb >= 1 ? `🔔 Alpabzug (+${fmtInt(nb)} Glocke${nb > 1 ? 'n' : ''})` : '🔔 Alpabzug';
   renderBackupBanner();
+  fitPlay();
 }
+/* Kuh so gross wie möglich, damit alles zwischen Kopf- und Fusszeile passt. Gemessen an der echten Fusszeile,
+   nicht an der Bildschirmhöhe (iOS). Reicht der Platz trotzdem nicht, bleibt Scrollen ausserhalb der Kuh möglich. */
+const COW_MIN = 120;
+function fitPlay(){
+  const root = document.documentElement;
+  if (state.page !== 'play'){ root.classList.remove('fixed'); return; }
+  const avail = $('tabbar').getBoundingClientRect().top - 8;
+  const rest = $('alpCard').getBoundingClientRect().bottom + window.scrollY - $('cow').offsetHeight;
+  const max = Math.min(root.clientWidth * 0.72, 260);
+  root.style.setProperty('--cow', Math.floor(Math.max(COW_MIN, Math.min(max, avail - rest))) + 'px');
+  const fits = rest + COW_MIN <= avail;
+  if (fits && window.scrollY) window.scrollTo(0, 0);
+  root.classList.toggle('fixed', fits);
+}
+/* iOS verschiebt die Seite auch ohne Überlänge (Gummiband): Wischen selbst unterbinden */
+document.addEventListener('touchmove', e => {
+  if (state.page !== 'play' || !e.cancelable || e.target.closest('.overlay')) return;
+  if (document.documentElement.classList.contains('fixed') || e.target.closest('#stage')) e.preventDefault();
+}, { passive:false });
 
 /* ---------- Anzeige: Helfer ---------- */
 const helperEls = [];
@@ -456,7 +519,7 @@ function buildHelpers(){
   const wrap = $('helperList'); wrap.innerHTML = '';
   HELPERS.forEach((h, i) => {
     const row = document.createElement('div'); row.className = 'helper';
-    row.innerHTML = `<div class="em"></div><div class="info"><div class="nm"></div><div class="ds"></div></div><div class="cnt"></div><button class="buy"></button>`;
+    row.innerHTML = `<div class="em"></div><div class="info"><div class="nm"></div><div class="ds"></div><div class="ds nx"></div></div><div class="cnt"></div><button class="buy"></button>`;
     row.querySelector('.buy').addEventListener('click', () => buyHelper(i));
     wrap.appendChild(row); helperEls.push(row);
   });
@@ -473,8 +536,9 @@ function renderHelpers(){
       row.querySelector('.em').textContent = h.em;
       row.querySelector('.nm').textContent = '???';
       row.querySelector('.ds').textContent = `Wird sichtbar ab ${fmt(h.cost * 0.3)} L auf dieser Alp`;
+      row.querySelector('.nx').textContent = '';
       row.querySelector('.cnt').textContent = '';
-      const b = row.querySelector('.buy'); b.disabled = true; b.innerHTML = '🔒';
+      const b = row.querySelector('.buy'); b.classList.remove('maxed'); b.disabled = true; b.innerHTML = '🔒';
       return;
     }
     row.hidden = false; row.classList.remove('locked');
@@ -482,8 +546,11 @@ function renderHelpers(){
     row.querySelector('.nm').textContent = h.name;
     row.querySelector('.ds').textContent = `je ${fmt(helperLps(i))} L/s` + (g.helpers[i] ? ` · zusammen ${fmt(helperLps(i) * g.helpers[i])} L/s` : '');
     row.querySelector('.cnt').textContent = g.helpers[i] || '';
+    row.querySelector('.nx').textContent = doublingText(i);
     const n = buyCount(i), c = costOf(i, n);
     const b = row.querySelector('.buy');
+    b.classList.toggle('maxed', n < 1);
+    if (n < 1){ b.disabled = true; if (b.textContent !== 'Max') b.textContent = 'Max'; return; }
     b.disabled = g.milk < c;
     const label = `Kaufen${n > 1 ? ' ' + n + '×' : ''}`;
     const html = `${label}<small>${fmt(c)} L</small>`;
@@ -515,15 +582,15 @@ function renderUpgrades(){
 }
 function updateHelperDot(){
   const g = state.game;
-  const any = HELPERS.some((h, i) => (g.helpers[i] > 0 || g.runTotal >= h.cost * 0.3 || i === 0) && g.milk >= costOf(i, 1))
+  const any = HELPERS.some((h, i) => (g.helpers[i] > 0 || g.runTotal >= h.cost * 0.3 || i === 0) && roomFor(i) > 0 && g.milk >= costOf(i, 1))
     || availableUpgrades().some(u => g.milk >= u.cost);
   $('helperDot').hidden = !any;
 }
 function buyHelper(i){
   const n = buyCount(i), c = costOf(i, n);
-  if (state.game.milk < c) return;
+  if (n < 1 || state.game.milk < c) return;
   state.game.milk -= c; state.game.helpers[i] += n;
-  sndBuy(); checkAchievements(); renderHelpers(); renderTop(); scheduleSave();
+  sndBuy(); checkAchievements(); renderHelpers(); renderTop(); scheduleSave(); askWhenFinished();
 }
 function buyUpgrade(id){
   const u = UPGRADES.find(x => x.id === id);
@@ -612,11 +679,42 @@ $('btnAlp').addEventListener('click', () => {
 function doAlpabzug(){
   const g = state.game, nb = newBells(); if (nb < 1) return;
   g.bells += nb; g.prestiges++;
-  g.milk = 0; g.runTotal = 0; g.helpers = HELPERS.map(() => 0); g.upgrades = []; g.bonusUntil = 0;
+  g.milk = 0; g.runTotal = 0; g.helpers = HELPERS.map(() => 0); g.upgrades = []; g.bonusUntil = 0; g.finishAsked = false;
   upSig = '';
   sndAch(); checkAchievements(); saveNow(); renderAll();
   toast(`🔔 Neue Alp! ${fmtInt(g.bells)} Glocken`);
 }
+
+/* ---------- Neustart (löscht alles ausser den Einstellungen) ---------- */
+function askWhenFinished(){ // einmal fragen, sobald alle Helfer auf 200 stehen
+  if (!allMaxed() || state.game.finishAsked || !$('dlg').hidden) return;
+  askRestart('🏆', 'Alles geschafft!', ['Alle Helfer haben die höchste Stufe erreicht.', 'Möchtest du das Spiel ganz von vorne beginnen?'],
+    'Weiterspielen', () => { state.game.finishAsked = true; saveNow(); });
+}
+function askRestart(big, title, text, stayLabel, onDecided){
+  prepareBackupFile();
+  const done = onDecided || (() => {});
+  showDialog({ big, title, text, buttons:[
+    { label:stayLabel, cls:'primary', onClick:done },
+    { label:'Zuerst Backup erstellen', onClick:shareBackup },
+    { label:'Neu starten …', onClick:() => { done(); confirmRestart(); } }] });
+}
+function confirmRestart(){
+  const g = state.game;
+  showDialog({ big:'⚠️', title:'Wirklich alles löschen?',
+    text:[`Weg sind dann: alle Milch, Helfer und Verbesserungen, ${fmtInt(g.bells)} Kuhglocken, ${g.achievements.length} Abzeichen und die Statistik.`,
+          'Das lässt sich nur mit einem Backup rückgängig machen.'],
+    buttons:[{ label:'Abbrechen', cls:'primary' }, { label:'Ja, alles löschen', cls:'danger', wait:3, onClick:doRestart }] });
+}
+async function doRestart(){
+  const old = state.game;
+  state.game = createGame(); upSig = '';
+  if (!await saveNow()){ state.game = old; renderAll(); toast('Speichern fehlgeschlagen. Der Spielstand ist unverändert.'); return; }
+  $('blossom').hidden = true; nextBlossomAt = Date.now() + rnd(BLOSSOM_MIN, BLOSSOM_MAX) * 1000;
+  state.page = 'play'; renderAll(); toast('🐄 Neues Spiel gestartet');
+}
+$('btnRestart').addEventListener('click', () => askRestart('🔄', 'Spiel neu starten?',
+  ['Das Spiel beginnt ganz von vorne, auch Kuhglocken und Abzeichen gehen verloren.', 'Tipp: Erstelle zuerst ein Backup.'], 'Abbrechen'));
 
 /* ---------- Pause / Rückkehr ---------- */
 function applyAway(seconds){
@@ -646,17 +744,18 @@ function tick(){
     if (state.page === 'helpers') renderHelpers();
     updateHelperDot();
     checkAchievements();
+    askWhenFinished();
   }
 }
 
 /* ---------- Speichern ---------- */
 let saveTimer = null;
 function scheduleSave(){ if (!saveTimer) saveTimer = setTimeout(saveNow, 1500); }
-function saveNow(){ clearTimeout(saveTimer); saveTimer = null; state.game.lastSeen = Date.now(); return Storage.set('game', state.game); }
+function saveNow(){ clearTimeout(saveTimer); saveTimer = null; state.game.lastSeen = Date.now(); return dataReady ? Storage.set('game', state.game) : Promise.resolve(false); }
 setInterval(saveNow, 10000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') saveNow();
-  else { tick(); measureBars(); }
+  else { if (dataReady) tick(); measureBars(); }
 });
 window.addEventListener('pagehide', saveNow);
 
@@ -667,6 +766,7 @@ function showPage(p){
   $('tabbar').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
   if (p !== 'play') $('blossom').hidden = true;
   window.scrollTo(0, 0);
+  fitPlay();
   if (p === 'play') renderPlay();
   if (p === 'helpers') renderHelpers();
   if (p === 'achievements') renderAchievements();
@@ -683,6 +783,11 @@ function showDialog({ big, title, text, buttons }){
   (buttons || [{ label:'OK', cls:'primary' }]).forEach(bt => {
     const b = document.createElement('button'); b.className = 'btn ' + (bt.cls || ''); b.textContent = bt.label;
     b.addEventListener('click', () => { $('dlg').hidden = true; if (bt.onClick) bt.onClick(); });
+    if (bt.wait){ // Schutz vor versehentlichem Weitertippen
+      let left = bt.wait; b.disabled = true; b.textContent = `${bt.label} (${left})`;
+      const iv = setInterval(() => { left--; b.textContent = left > 0 ? `${bt.label} (${left})` : bt.label;
+        if (left <= 0){ b.disabled = false; clearInterval(iv); } }, 1000);
+    }
     box.appendChild(b);
   });
   $('dlg').hidden = false;
@@ -788,6 +893,7 @@ function measureBars(){
   const r = document.documentElement.style;
   r.setProperty('--topbar-h', document.querySelector('header.topbar').offsetHeight + 'px');
   r.setProperty('--tabbar-h', document.querySelector('nav.tabbar').offsetHeight + 'px');
+  if (dataReady) fitPlay();
 }
 measureBars();
 window.addEventListener('resize', measureBars);
@@ -805,8 +911,11 @@ document.addEventListener('focusout', e => {
 /* ---------- Start ---------- */
 function renderAll(){ renderTop(); measureBars(); showPage(state.page); updateHelperDot(); }
 async function init(){
+  let g, s;
+  try { [g, s] = await Promise.all([Storage.get('game'), Storage.get('settings')]); }
+  catch (e) { console.error('Laden', e); $('loadError').hidden = false; return; }
+  dataReady = true;
   buildHelpers();
-  const [g, s] = await Promise.all([Storage.get('game'), Storage.get('settings')]);
   state.settings = Object.assign(createSettings(), s || {});
   if (g){
     state.game = normalizeGame(g);
@@ -824,7 +933,9 @@ async function init(){
   renderAll();
   setInterval(tick, 100);
   saveNow();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
+$('btnRetry').addEventListener('click', () => location.reload());
 init();
 
 if ('serviceWorker' in navigator){
